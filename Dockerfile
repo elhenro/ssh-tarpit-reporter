@@ -1,5 +1,5 @@
 # both bases are pinned by digest; dependabot proposes updates
-FROM rust:1.100-alpine@sha256:18f976945a72e7862f00f6aa3b3c96e4abb0db4316dbb098498b0eb1b936c915 AS build
+FROM rust:1.100-alpine@sha256:1906bb6dd3d6de828a5b0707f06fb35c1f1de4e79c3bceb0193df54e7caa6d32 AS build
 SHELL ["/bin/ash", "-eo", "pipefail", "-c"]
 # /data and the old entry point: the final image has no shell to create them with.
 # cargo-auditable records the crate list in the binary: to an image scanner a stripped rust binary is blank otherwise
