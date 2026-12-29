@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ssh-tarpit-reporter — SSH tarpit that reports bots to AbuseIPDB</title>
+  <title>ssh-tarpit-reporter: SSH tarpit that reports bots to AbuseIPDB</title>
   <meta name="description" content="A single-binary SSH tarpit in Rust. Holds bots on port 22 and reports real SSH clients to AbuseIPDB or your own webhook. Docker and systemd ready.">
   <meta name="author" content="Henry Schober">
   <meta name="robots" content="index, follow">
@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="style.css">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ssh-tarpit-reporter">
-  <meta property="og:title" content="ssh-tarpit-reporter — Hold the bots. Report the abuse.">
+  <meta property="og:title" content="ssh-tarpit-reporter: Hold the bots. Report the abuse.">
   <meta property="og:description" content="A single-binary SSH tarpit in Rust that holds bot connections on port 22 and reports real SSH clients to AbuseIPDB or your webhook.">
   <meta property="og:url" content="https://elhenro.github.io/ssh-tarpit-reporter/">
   <meta property="og:image" content="https://elhenro.github.io/ssh-tarpit-reporter/og.png">
@@ -22,7 +22,7 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="ssh-tarpit-reporter: an SSH tarpit in Rust that reports abusive IPs to AbuseIPDB">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="ssh-tarpit-reporter — Hold the bots. Report the abuse.">
+  <meta name="twitter:title" content="ssh-tarpit-reporter: Hold the bots. Report the abuse.">
   <meta name="twitter:description" content="A single-binary SSH tarpit in Rust that holds bots on port 22 and reports real SSH clients to AbuseIPDB or your webhook.">
   <meta name="twitter:image" content="https://elhenro.github.io/ssh-tarpit-reporter/og.png">
   <script type="application/ld+json">
@@ -36,7 +36,7 @@
     "programmingLanguage": "Rust",
     "runtimePlatform": "Linux",
     "license": "https://opensource.org/licenses/MIT",
-    "version": "2.1.1",
+    "version": "2.1.2",
     "author": {
       "@type": "Person",
       "name": "Henry Schober"
@@ -78,7 +78,7 @@
       <p class="lede">
         A small SSH tarpit in Rust. One static binary, no endlessh, no bash.
         It keeps scanners stuck on port 22 and reports real SSH clients to
-        <a href="https://www.abuseipdb.com/" rel="noopener">AbuseIPDB</a> or your own HTTPS webhook — at most once every 15 minutes per IP.
+        <a href="https://www.abuseipdb.com/" rel="noopener">AbuseIPDB</a> or your own HTTPS webhook, at most once every 15 minutes per IP.
       </p>
       <div class="actions">
         <a class="btn primary" href="#quickstart">Get started</a>
@@ -140,7 +140,7 @@
           <span class="step-n">02</span>
           <div>
             <h3>It peeks at the first four bytes</h3>
-            <p>If they are <code>SSH-</code>, the visitor is an SSH-protocol client. Anything else — HTTP, TLS, a silent <code>nc -z</code> — is held, then ignored.</p>
+            <p>If they are <code>SSH-</code>, the visitor is an SSH-protocol client. Anything else (HTTP, TLS, a silent <code>nc -z</code>) is held, then ignored.</p>
           </div>
         </li>
         <li>
@@ -192,12 +192,12 @@ tarpit: connect 203.0.113.9 -&gt; reported (quota left: 987)</code></pre>
             <tr><th scope="col">Variable</th><th scope="col">Default</th><th scope="col">What it does</th></tr>
           </thead>
           <tbody>
-            <tr><td><code>API_TOKEN</code></td><td>—</td><td>AbuseIPDB key; prefer <code>API_TOKEN_FILE</code> or the systemd credential</td></tr>
-            <tr><td><code>WEBHOOK_URL</code></td><td>—</td><td>Also POST each new visitor as JSON over HTTPS</td></tr>
-            <tr><td><code>DRY_RUN</code></td><td><code>0</code></td><td>Log visitors, send nothing — forced on non-22 installs</td></tr>
-            <tr><td><code>ALLOWLIST</code></td><td>—</td><td>IPs or CIDR ranges that are never reported</td></tr>
+            <tr><td><code>API_TOKEN</code></td><td>unset</td><td>AbuseIPDB key; prefer <code>API_TOKEN_FILE</code> or the systemd credential</td></tr>
+            <tr><td><code>WEBHOOK_URL</code></td><td>unset</td><td>Also POST each new visitor as JSON over HTTPS</td></tr>
+            <tr><td><code>DRY_RUN</code></td><td><code>0</code></td><td>Log visitors, send nothing; forced on non-22 installs</td></tr>
+            <tr><td><code>ALLOWLIST</code></td><td>unset</td><td>IPs or CIDR ranges that are never reported</td></tr>
             <tr><td><code>DEDUPE_SECONDS</code></td><td><code>900</code></td><td>No repeat report for an IP within this window</td></tr>
-            <tr><td><code>EVENTS_DIR</code></td><td>—</td><td>Write daily JSONL accept/close event logs here</td></tr>
+            <tr><td><code>EVENTS_DIR</code></td><td>unset</td><td>Write daily JSONL accept/close event logs here</td></tr>
           </tbody>
         </table>
       </div>
