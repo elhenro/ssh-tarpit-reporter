@@ -14,7 +14,7 @@ impl Throttled {
         self.count += 1;
         let due = self
             .last
-            .map_or(true, |l| l.elapsed() >= Duration::from_secs(60));
+            .is_none_or(|l| l.elapsed() >= Duration::from_secs(60));
         if due {
             report(self.count);
             (self.count, self.last) = (0, Some(Instant::now()));

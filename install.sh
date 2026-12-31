@@ -23,8 +23,8 @@ ask() { # prompt default -> $REPLY
 
 # http status of an authenticated call; the token travels via stdin, not argv. 000 = unreachable
 token_status() {
-  printf 'header = "Key: %s"\n' "$1" | curl -sS -o /dev/null -w '%{http_code}' \
-    --max-time 10 --proto '=https' -K - -G --data-urlencode ipAddress=127.0.0.1 \
+  printf 'Key: %s\n' "$1" | curl -sS -o /dev/null -w '%{http_code}' \
+    --max-time 10 --proto '=https' -H @- -G --data-urlencode ipAddress=127.0.0.1 \
     -H 'Accept: application/json' https://api.abuseipdb.com/api/v2/check 2>/dev/null || true
 }
 

@@ -17,8 +17,6 @@ services:
     volumes:
       - reported:/data
     read_only: true
-    tmpfs:
-      - /tmp
     cap_drop:
       - ALL
     security_opt:

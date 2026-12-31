@@ -51,7 +51,7 @@ fn clean(s: &str, strip_inner: bool) -> Option<String> {
     } else {
         s.trim().to_string()
     };
-    Some(s).filter(|s: &String| !s.is_empty())
+    (!s.is_empty()).then_some(s)
 }
 
 /// NAME from the env, else the file in NAME_FILE, else systemd's $CREDENTIALS_DIRECTORY/<name>

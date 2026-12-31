@@ -81,7 +81,7 @@ endlessh-reporter --healthcheck  # exit 0 if the configured port is listening, 1
 
 ```
 tarpit: port: 22 (ipv4+ipv6)
-tarpit: dedupe: 3600 s, http timeout: 10 s, report all: false
+tarpit: dedupe: 3600 s, http timeout: 10 s, webhook timeout: 10 s, report all: false
 tarpit: sinks: abuseipdb
 tarpit: allowlist: 0 entries
 tarpit: api token: set
@@ -117,6 +117,7 @@ docker compose run --rm endlessh /usr/local/bin/endlessh-reporter status
 | `DEDUPE_SECONDS` | `900` | no repeat report within this window (AbuseIPDB refuses repeats under 15 minutes anyway) |
 | `CATEGORIES` | `18,22` | AbuseIPDB categories: `18` brute force, `22` SSH; same as v1 |
 | `HTTP_TIMEOUT` | `10` | seconds per API call (1-120); old name `CURL_TIMEOUT` works |
+| `WEBHOOK_TIMEOUT` | `HTTP_TIMEOUT` | seconds per webhook call (1-120) |
 | `REPORTED_FILE` | `/data/reportedIps.txt`, systemd `/var/lib/endlessh-reporter/reportedIps.txt` | what AbuseIPDB accepted, `<time> <ip>` per line; empty turns it off; a symlink is refused |
 | `REPORTED_MAX_MB` | `10` | rotate the audit file past this size: it becomes `reportedIps.txt.old` and appending starts over (10 MB ≈ 370k lines, about two years at this host's rate) |
 | `EVENTS_DIR` | systemd `/var/lib/endlessh-reporter/events` | write the [event log](#event-log) here; empty turns it off |
@@ -127,11 +128,11 @@ docker compose run --rm endlessh /usr/local/bin/endlessh-reporter status
 
 A connection is reported (once per 15 minutes per IP, per /48 for IPv6) if its first bytes are `SSH-`, about 10 seconds after it connects. The payload keeps the bash version's categories, `18,22` (brute force, SSH), and its wording: the comment is `SSH login attempts: client from port <port> held in the tarpit`. It says tarpit, not endlessh, because 2.x contains no endlessh, and it does not quote endlessh's old `ACCEPT host=...` log line. What it records is what this program saw: an SSH-protocol client held on purpose.
 
-**Not reported, because it could be anybody:** a connection that opens with anything else (HTTP, TLS), says nothing within 10 seconds, or closes silently (`nc -z`, port checkers). Otherwise a web page or link preview bot could be pointed at any host and whoever runs it would get reported. The tarpit still holds them, it just stays quiet. It peeks at the first 4 bytes and compares them with `SSH-`; they stay unread in the kernel. OpenSSH, libssh, libssh2 and paramiko speak first; nmap's `ssh-hostkey` does not and is skipped.
+**Not reported, because it could be anybody:** a connection that opens with anything else (HTTP, TLS), says nothing within 10 seconds, or closes silently (`nc -z`, port checkers). Otherwise a web page or link preview bot could be pointed at any host and whoever runs it would get reported. The tarpit still holds them, it just stays quiet. It peeks at the first 4 bytes and compares them with `SSH-`; they stay unread in the kernel. OpenSSH, libssh, libssh2 and paramiko speak first; nmap's `ssh-hostkey` does not and is skipped. The same goes for a client that sends `SSH-` and then resets the connection: the reset discards those bytes before the first look.
 
 Port 22 still matters: browsers refuse it, and on other ports a cross-site `fetch` sends `OPTIONS` before it could send `SSH-`. DNS rebinding is the exception, which is why the installer uses `DRY_RUN=1` on other ports and the binary disables reporting there unless `ALLOW_NON_22_REPORTING=1` is set.
 
-Private, loopback, link-local, CGNAT, multicast and reserved addresses are skipped. A 429 for the daily quota pauses reporting until it resets; a 429 for a repeat settles that IP only; a rejected key pauses for an hour, other API failures for 30 seconds. API calls run on their own thread, so a slow API never slows the tarpit.
+Private, loopback, link-local, CGNAT, multicast and reserved addresses are skipped. A 429 for the daily quota pauses reporting until it resets; a 429 for a repeat settles that IP only; a rejected key pauses for an hour, other API failures for 30 seconds. API calls run on their own thread, so a slow API never slows the tarpit. The webhook gets at most 10 posts a second; a visitor past that is left for its next connection.
 
 ## Event log
 
@@ -176,7 +177,7 @@ sudo systemctl disable --now endlessh-reporter.socket endlessh-reporter && sudo 
 cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
-Tests run offline against local mock APIs. CI adds shellcheck, hadolint, a Trivy scan and a daily `cargo audit`. Code map: `accept.rs`/`slots.rs` (connections, limits), `tarpit.rs` (banner), `hello.rs` (is it SSH), `worker.rs` (filter, dedupe, sinks), `sinks.rs`, `abuseipdb.rs`, `webhook.rs`, `events.rs`, `ip.rs`, `config.rs`. Another API is one `impl Sink` plus a line in `main.rs`.
+Tests run offline against local mock APIs. CI adds shellcheck, hadolint, a Trivy scan and a daily `cargo audit`. `rust-version` in `Cargo.toml` is the oldest toolchain that builds the lockfile, and CI checks it. Code map: `accept.rs`/`slots.rs` (connections, limits), `tarpit.rs` (banner), `hello.rs` (is it SSH), `worker.rs` (filter, dedupe, sinks), `sinks.rs`, `abuseipdb.rs`, `webhook.rs`, `events.rs`, `ip.rs`, `config.rs`. Another API is one `impl Sink` plus a line in `main.rs`.
 
 ## License
 

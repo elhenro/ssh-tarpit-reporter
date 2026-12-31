@@ -110,7 +110,8 @@ impl EventLog {
 
     fn write(&mut self, t: u64, members: &str, noisy: bool) {
         let day = (t / 86_400) as i64;
-        if day != self.open_day {
+        // an accept carries its connect time, so just past midnight one can still be from yesterday
+        if day > self.open_day {
             self.rotate(day);
         }
         if self.file.is_none() {
@@ -244,6 +245,23 @@ mod tests {
         assert_eq!(left.len(), 2, "only the budget, from the old end");
         assert!(!left.contains(&(today - 2)), "the oldest day went first");
         assert!(left.contains(&today), "today is never pruned");
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_late_event_does_not_reopen_yesterday() {
+        let d = dir("midnight");
+        let (today, ip) = (20_703 * 86_400u64, "8.8.8.8".parse().unwrap());
+        let mut log = EventLog::open(d.clone(), 30, 1_000_000).unwrap();
+        log.accept(today - 1, ip, "reported", None);
+        log.close(today, ip, 1.0, 1);
+        log.accept(today - 1, "1.1.1.1".parse().unwrap(), "reported", None);
+        assert_eq!(
+            log.open_day,
+            (today / 86_400) as i64,
+            "the day only moves forward"
+        );
+        assert_eq!(fs::read_dir(&d).unwrap().count(), 2);
         let _ = fs::remove_dir_all(&d);
     }
 }

@@ -86,6 +86,57 @@ fn webhook_gets_json_and_auth_header() {
     );
 }
 
+/// the event says how far the visit got: a webhook delivery is not hidden behind a deduped api
+#[test]
+fn disagreeing_sinks_show_the_one_that_got_further() {
+    let (api, _) = mock_api(
+        "429 Too Many Requests",
+        "X-RateLimit-Remaining: 42\r\n",
+        "{}",
+    );
+    let (hook, _) = mock_api("200 OK", "", "{}");
+    let sink = Box::new(Webhook::new(
+        format!("{hook}/hook"),
+        None,
+        Duration::from_secs(5),
+    ));
+    let lines = run_worker(
+        vec![abuse(&api), sink],
+        "",
+        vec![accept(1_760_000_000, "8.8.8.8")],
+        "disagree",
+    );
+    assert_eq!(
+        lines,
+        [r#"{"t":1760000000,"e":"accept","ip":"8.8.8.8","a":"delivered"}"#]
+    );
+}
+
+/// a flood of fresh keys makes at most ten posts a second; the rest wait for a later connection
+#[test]
+fn webhook_posts_are_capped_per_second() {
+    let (hook, seen) = mock_api("200 OK", "", "{}");
+    let sink = Box::new(Webhook::new(
+        format!("{hook}/hook"),
+        None,
+        Duration::from_secs(5),
+    ));
+    let lines = run_worker(
+        vec![sink],
+        "",
+        (0..12)
+            .map(|i| accept(1_760_000_000 + i, &format!("8.8.8.{i}")))
+            .collect(),
+        "capped",
+    );
+    let delivered = lines
+        .iter()
+        .filter(|l| l.contains("\"a\":\"delivered\""))
+        .count();
+    assert_eq!((delivered, lines.len()), (10, 12), "{lines:?}");
+    assert_eq!(seen.lock().unwrap().len(), 10);
+}
+
 #[test]
 fn no_sinks_means_dry() {
     let lines = run_worker(vec![], "", vec![accept(1_760_000_000, "8.8.8.8")], "dry");
