@@ -5,7 +5,6 @@
   --muted: #6b665d;
   --border: #e3dfd5;
   --accent: #b8451f;
-  --accent-soft: #f6e6dd;
   --code-bg: #171614;
   --code-ink: #efece5;
   --serif: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
@@ -22,7 +21,6 @@
     --muted: #9b958a;
     --border: #2a2823;
     --accent: #ff8a5b;
-    --accent-soft: #2a1c15;
     --code-bg: #191815;
     --code-ink: #ece9e1;
   }
@@ -104,6 +102,7 @@ a:hover { text-decoration-color: var(--accent); color: var(--accent); }
 /* Hero */
 .hero { padding: clamp(4rem, 10vw, 7.5rem) 0 clamp(3rem, 7vw, 5rem); }
 .eyebrow, .kicker {
+  display: block;
   margin: 0 0 1.25rem;
   font-family: var(--mono);
   font-size: 0.75rem;
@@ -223,7 +222,6 @@ code {
 .code-block pre { margin: 0; padding: 1.35rem 1.25rem; overflow-x: auto; font-family: var(--mono); font-size: 0.85rem; line-height: 1.75; }
 .code-block code, .mini-code code { background: none; border: 0; padding: 0; font-size: inherit; color: inherit; }
 .code-block .c { color: #918c82; }
-.code-block a { color: #ffb08a; }
 
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; margin-top: 2.75rem; }
 .split > div { min-width: 0; }

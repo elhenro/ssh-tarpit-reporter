@@ -1,6 +1,6 @@
 [package]
 name = "endlessh-reporter"
-version = "2.1.2"
+version = "2.2.0"
 edition = "2021"
 # the oldest toolchain that builds the lockfile; ci.yml checks it
 rust-version = "1.88"
