@@ -124,7 +124,11 @@ fn a_paused_api_does_not_make_the_webhook_repeat_itself() {
         accept(T, "1.1.1.1"),
     ];
     let lines = run_worker(vec![abuse(&api), hook(url)], "", events, "both-paused");
-    assert_eq!(actions(&lines), ["failed", "paused", "paused", "paused"]);
+    // the api is paused, but every visitor did reach the webhook: that is what the events say
+    assert_eq!(
+        actions(&lines),
+        ["delivered", "dedup", "dedup", "delivered"]
+    );
     assert_eq!(api_seen.lock().unwrap().len(), 1);
     assert_eq!(
         hook_seen.lock().unwrap().len(),
@@ -160,7 +164,7 @@ fn a_sink_that_failed_is_retried_while_the_settled_one_is_left_alone() {
     ];
     let sinks: Vec<Box<dyn Sink>> = vec![abuse(&api), Box::new(Flaky(calls.clone()))];
     let lines = run_worker(sinks, "", events, "both-failed");
-    assert_eq!(actions(&lines), ["reported", "dedup", "dedup"]);
+    assert_eq!(actions(&lines), ["reported", "delivered", "dedup"]);
     assert_eq!(api_seen.lock().unwrap().len(), 1, "settled after one");
     assert_eq!(calls.load(Ordering::SeqCst), 2, "failed, then delivered");
 }

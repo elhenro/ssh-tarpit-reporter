@@ -2,7 +2,8 @@
 name = "endlessh-reporter"
 version = "2.1.2"
 edition = "2021"
-rust-version = "1.75"
+# the oldest toolchain that builds the lockfile; ci.yml checks it
+rust-version = "1.88"
 description = "SSH tarpit that optionally reports visitors to AbuseIPDB and other APIs"
 license = "MIT"
 publish = false

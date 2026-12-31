@@ -2,7 +2,7 @@ use endlessh_reporter::{
     abuseipdb::AbuseIpdb, config::Config, events::EventLog, harden, listen, log,
     reported::ReportedFile, sinks::Sink, tarpit, tarpit::Params, webhook::Webhook, worker::Worker,
 };
-use std::{env, io::Write, process::exit, sync::mpsc, thread};
+use std::{env, io::Write, path::PathBuf, process::exit, sync::mpsc, thread};
 
 const USAGE: &str = "\
 endlessh-reporter - ssh tarpit that reports visitors to AbuseIPDB
@@ -48,7 +48,7 @@ fn build_sinks(cfg: &Config) -> Result<Vec<Box<dyn Sink>>, String> {
         sinks.push(Box::new(Webhook::new(
             url.clone(),
             cfg.webhook_auth.clone(),
-            cfg.http_timeout,
+            cfg.webhook_timeout,
         )));
     }
     if sinks.is_empty() {
@@ -63,18 +63,17 @@ fn version() -> String {
 
 /// what a start from this shell would do, minus the network and minus binding the port
 fn print_status(cfg: &Config) {
-    let millis = |d: std::time::Duration| d.as_millis();
     let family = match cfg.family {
         None => "ipv4+ipv6",
         Some(endlessh_reporter::legacy::Family::V4) => "ipv4",
         Some(endlessh_reporter::legacy::Family::V6) => "ipv6",
     };
     // "not set" on its own reads like a bug when the unit hands the secret over as a credential
-    let list = |v: &Option<String>, names: &str| {
+    let set = |v: &Option<String>, names: &str| {
         v.as_ref()
             .map_or_else(|| format!("not set ({names})"), |_| "set".to_string())
     };
-    let path = |p: &Option<std::path::PathBuf>| {
+    let path = |p: &Option<PathBuf>| {
         p.as_ref()
             .map_or_else(|| "none".to_string(), |p| p.display().to_string())
     };
@@ -93,45 +92,59 @@ fn print_status(cfg: &Config) {
         }
         names.join(",")
     };
-    log!("{}", version());
-    log!("port: {} ({family})", cfg.port);
-    log!(
-        "limits: delay {} ms, {} clients, {} per ip, line {} bytes",
-        millis(cfg.delay),
-        cfg.max_clients,
-        cfg.max_per_ip,
-        cfg.max_line
-    );
-    log!(
-        "dedupe: {} s, http timeout: {} s, report all: {}",
-        cfg.dedupe.as_secs(),
-        cfg.http_timeout.as_secs(),
-        cfg.report_all
-    );
-    log!("sinks: {sinks}");
-    log!("categories: {}", cfg.categories);
     let n = cfg.allowlist.len();
-    log!(
-        "allowlist: {n} {}",
-        if n == 1 { "entry" } else { "entries" }
-    );
-    log!(
-        "api token: {}",
-        list(
-            &cfg.api_token,
-            "API_TOKEN, API_TOKEN_FILE, or the unit credential"
-        )
-    );
-    log!(
-        "webhook url: {}",
-        list(
-            &cfg.webhook_url,
-            "WEBHOOK_URL, WEBHOOK_URL_FILE, or the unit credential"
-        )
-    );
-    log!("allow non-22 reporting: {}", cfg.allow_non_22_reporting);
-    log!("reported file: {}", path(&cfg.reported_file));
-    log!("events dir: {}", path(&cfg.events_dir));
+    log!("{}", version());
+    for (what, value) in [
+        ("port", format!("{} ({family})", cfg.port)),
+        (
+            "limits",
+            format!(
+                "delay {} ms, {} clients, {} per ip, line {} bytes",
+                cfg.delay.as_millis(),
+                cfg.max_clients,
+                cfg.max_per_ip,
+                cfg.max_line
+            ),
+        ),
+        (
+            "dedupe",
+            format!(
+                "{} s, http timeout: {} s, webhook timeout: {} s, report all: {}",
+                cfg.dedupe.as_secs(),
+                cfg.http_timeout.as_secs(),
+                cfg.webhook_timeout.as_secs(),
+                cfg.report_all
+            ),
+        ),
+        ("sinks", sinks),
+        ("categories", cfg.categories.clone()),
+        (
+            "allowlist",
+            format!("{n} {}", if n == 1 { "entry" } else { "entries" }),
+        ),
+        (
+            "api token",
+            set(
+                &cfg.api_token,
+                "API_TOKEN, API_TOKEN_FILE, or the unit credential",
+            ),
+        ),
+        (
+            "webhook url",
+            set(
+                &cfg.webhook_url,
+                "WEBHOOK_URL, WEBHOOK_URL_FILE, or the unit credential",
+            ),
+        ),
+        (
+            "allow non-22 reporting",
+            cfg.allow_non_22_reporting.to_string(),
+        ),
+        ("reported file", path(&cfg.reported_file)),
+        ("events dir", path(&cfg.events_dir)),
+    ] {
+        log!("{what}: {value}");
+    }
     if cfg!(target_os = "linux") {
         log!(
             "listening on {}: {}",

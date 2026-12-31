@@ -74,6 +74,21 @@ impl Tracked {
     }
 }
 
+/// how far a visit got: the log line and the event say the best of the sinks, so a webhook delivery
+/// is not hidden behind a deduped or paused api. None is a local dedupe
+fn rank(o: Option<Outcome>) -> (u8, Outcome) {
+    let o = o.unwrap_or(Outcome::Dedup);
+    let r = match o {
+        Outcome::Reported(_) => 5,
+        Outcome::Delivered => 4,
+        Outcome::Dedup => 3,
+        Outcome::Paused(_) | Outcome::Failed(_) => 2,
+        Outcome::Rejected => 1,
+        Outcome::Dry | Outcome::NotSsh => 0,
+    };
+    (r, o)
+}
+
 pub struct Worker {
     allow: AllowList,
     dedupe: Duration,
@@ -181,8 +196,13 @@ impl Worker {
                 file.add(now_unix(), ip);
             }
         }
-        match outcomes[0] {
-            None => {
+        let (_, primary) = outcomes
+            .into_iter()
+            .map(rank)
+            .max_by_key(|(r, _)| *r)
+            .expect("the worker always holds at least the dry sink");
+        match primary {
+            Outcome::Dedup => {
                 let dedupe = format!("reported < {}s ago", dedupe.as_secs());
                 self.skipped.hit(|n| match n {
                     1 => log!("connect {ip} -> skipped ({dedupe})"),
@@ -190,7 +210,7 @@ impl Worker {
                 });
                 self.record(t, ip, Outcome::Dedup);
             }
-            Some(primary @ (Outcome::Paused(_) | Outcome::Failed(_))) => {
+            primary @ (Outcome::Paused(_) | Outcome::Failed(_)) => {
                 // retries stay per connection, but a paused or failing sink must not log a line per connection
                 let text = primary.describe();
                 self.unreported.hit(|n| match n {
@@ -199,7 +219,7 @@ impl Worker {
                 });
                 self.record(t, ip, primary);
             }
-            Some(primary) => {
+            primary => {
                 // a rejection was logged with the api's reason already
                 if primary != Outcome::Rejected {
                     log!("connect {ip} -> {}", primary.describe());
