@@ -2,7 +2,7 @@
 
 [![ci](https://github.com/elhenro/ssh-tarpit-reporter/actions/workflows/ci.yml/badge.svg)](https://github.com/elhenro/ssh-tarpit-reporter/actions/workflows/ci.yml)
 [![image](https://github.com/elhenro/ssh-tarpit-reporter/actions/workflows/docker.yml/badge.svg)](https://github.com/elhenro/ssh-tarpit-reporter/actions/workflows/docker.yml)
-[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
 
 A small SSH tarpit in Rust: one binary, no endlessh, no bash. It keeps bots busy on port 22 and reports their IPs to [AbuseIPDB](https://www.abuseipdb.com/) and/or to any HTTPS webhook, at most once per 15 minutes per IP. The idea comes from [endlessh](https://github.com/skeeto/endlessh).
 
@@ -181,4 +181,4 @@ Tests run offline against local mock APIs. CI adds shellcheck, hadolint, a Trivy
 
 ## License
 
-MIT
+MITNC-1.1 — see [LICENSE](LICENSE).

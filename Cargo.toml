@@ -5,7 +5,7 @@ edition = "2021"
 # the oldest toolchain that builds the lockfile; ci.yml checks it
 rust-version = "1.88"
 description = "SSH tarpit that optionally reports visitors to AbuseIPDB and other APIs"
-license = "MIT"
+license-file = "LICENSE"
 publish = false
 
 [dependencies]
